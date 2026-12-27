@@ -84,6 +84,18 @@ eq(spokenAgo(60 * 60), 'שעה', 'an hour')
 eq(spokenAgo(125 * 60), 'שעתיים', 'two hours')
 eq(spokenAgo(180 * 60), '3 שעות', 'not 180 minutes')
 eq(spokenAgo(26 * 3600), 'יום', 'a day')
+eq(spokenAgo(15 * 60), 'רבע שעה', 'a quarter of an hour')
+eq(spokenAgo(30 * 60), 'חצי שעה', 'half an hour')
+eq(spokenAgo(45 * 60), 'שלושת רבעי שעה', 'three quarters')
+eq(spokenAgo(20 * 60), '20 דקות', 'other minutes stay as they are')
+eq(spokenAgo(90 * 60), 'שעה וחצי', 'ninety minutes is an hour and a half, not two hours')
+eq(spokenAgo(70 * 60), 'שעה', 'a little over an hour')
+eq(spokenAgo(150 * 60), 'שעתיים וחצי', 'two and a half hours')
+eq(spokenAgo(170 * 60), '3 שעות', 'close to three')
+process.env.SPOKEN_TIME = 'plain'
+eq(spokenAgo(90 * 60), 'שעתיים', 'SPOKEN_TIME=plain: as before')
+eq(spokenAgo(30 * 60), '30 דקות', 'SPOKEN_TIME=plain: minutes')
+delete process.env.SPOKEN_TIME
 
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exit(1)

@@ -29,10 +29,24 @@ export function lateNote(was, now = new Date(), graceMs = 5 * 60000) {
 }
 
 // How long ago, as a person says it: "דקה", "12 דקות", "שעה", "שעתיים", "3 שעות", "יום". Not "180 דקות".
+// Also "רבע שעה", "חצי שעה", "שעה וחצי", "שעתיים וחצי", the way people say them, so 90 minutes is not rounded to
+// "שעתיים". SPOKEN_TIME=plain: minutes and whole hours only, as before.
+const plainTime = () => String(process.env.SPOKEN_TIME || '').toLowerCase() === 'plain'
 export function spokenAgo(seconds) {
   const mins = Math.max(1, Math.round(Number(seconds || 0) / 60))
   if (mins === 1) return 'דקה'
+  if (!plainTime()) {
+    if (mins >= 14 && mins <= 16) return 'רבע שעה'
+    if (mins >= 28 && mins <= 32) return 'חצי שעה'
+    if (mins >= 44 && mins <= 46) return 'שלושת רבעי שעה'
+  }
   if (mins < 60) return `${mins} דקות`
+  if (!plainTime()) {
+    if (mins < 75) return 'שעה'
+    if (mins < 105) return 'שעה וחצי'
+    if (mins < 135) return 'שעתיים'
+    if (mins < 165) return 'שעתיים וחצי'
+  }
   const hours = Math.round(mins / 60)
   if (hours === 1) return 'שעה'
   if (hours === 2) return 'שעתיים'
