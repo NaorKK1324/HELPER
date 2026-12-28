@@ -885,6 +885,17 @@ export function dueTomorrow(nowMs = Date.now()) {
     .map((i) => ({ n: i.n, title: i.title, where: where(i), time: dueOf(i).time || null }))
 }
 
+// Open homework from the groups and Webtop that was due yesterday and is still open here: he may have handed it in
+// without saying so. Classroom knows on its own whether work was turned in, so it is left out.
+export function dueYesterday(nowMs = Date.now()) {
+  const yesterday = wall(nowMs - DAY).day
+  const dueOf = (i) => (i.reported?.kind === 'change' && i.reported.due?.day ? i.reported.due : i.due)
+  return load()
+    .items.filter((i) => isOpen(i) && i.reported?.kind !== 'cancel' && dueOf(i)?.day === yesterday)
+    .filter((i) => i.source !== 'classroom' && !i.also.some((a) => a.source === 'classroom'))
+    .map((i) => ({ n: i.n, title: i.title, where: where(i) }))
+}
+
 // Open dated homework that Classroom doesn't already list (groups and Webtop, no Classroom copy), for the Saturday
 // week-ahead message, which reads Classroom itself. -> [{ title, course, due: Date, submitted: false, noTime }]
 export function openDated() {

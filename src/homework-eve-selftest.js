@@ -88,6 +88,25 @@ ok(/ועוד 2/.test(many) && (many.match(/^•/gm) || []).length === 6, 'many: 
   delete process.env.SCHOOLWORK_DAILY_TIME
 }
 
+// The morning after: still open from yesterday, asked once.
+{
+  const E2 = E
+  sent.length = 0
+  state.homeworkEve = {}
+  const mon = at('2026-12-21T06:00:00Z') // Monday 08:00
+  SW.ingest('groups', [{ sourceId: 'y1', title: 'תרגילים בגאומטריה', course: 'ט2', subject: 'מתמטיקה', due: { day: '2026-12-20' } }], at('2026-12-19T10:00:00Z'))
+  ok((await E2.homeworkOverdueJob(notify, at('2026-12-21T04:00:00Z'))) === null, 'overdue: not before 07:30')
+  const q = await E2.homeworkOverdueJob(notify, mon)
+  ok(/אתמול היה להגיש את תרגילים בגאומטריה \(קבוצת ט2\)/.test(q || '') && /הגשת\?/.test(q) && sent[0]?.key === 'homework-overdue:2026-12-21', 'overdue: asked once, with the key', q)
+  ok((await E2.homeworkOverdueJob(notify, mon + 600000)) === null && sent.length === 1, 'overdue: once a day')
+  ok(/2 דברים/.test(E2.overdueText([{ n: 1, title: 'a', where: 'w' }, { n: 2, title: 'b', where: 'w' }])), 'overdue: several listed with numbers')
+  process.env.HOMEWORK_OVERDUE_ASK = 'off'
+  state.homeworkEve = {}
+  ok((await E2.homeworkOverdueJob(notify, mon)) === null, 'HOMEWORK_OVERDUE_ASK=off')
+  delete process.env.HOMEWORK_OVERDUE_ASK
+  ok(/homeworkOverdueJob\(n\)/.test(fs.readFileSync(new URL('./scheduler.js', import.meta.url), 'utf8')), 'overdue job is in the scheduler')
+}
+
 // Off switch.
 process.env.HOMEWORK_EVE = 'off'
 state.homeworkEve = {}

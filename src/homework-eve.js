@@ -43,3 +43,28 @@ export async function homeworkEveJob(notify, nowMs = Date.now()) {
   await notify(text, false, `homework-eve:${now.day}`)
   return text
 }
+
+// The morning after: homework from the groups or Webtop that was due yesterday and is still open here, asked about
+// once, so the list stays true (he often hands work in without telling Helper). 07:30 to 11:00 in the school's zone,
+// outside quiet hours, once a day. Nothing is marked until he says so. HOMEWORK_OVERDUE_ASK=off: never asked.
+export const overdueAskOn = () => String(process.env.HOMEWORK_OVERDUE_ASK || '').toLowerCase() !== 'off'
+export function overdueText(items = []) {
+  if (!items.length) return ''
+  if (items.length === 1) return `אתמול היה להגיש את ${items[0].title} (${items[0].where}), ואצלי זה עוד פתוח. הגשת? אם כן, תגיד «עשיתי» ואסמן.`
+  const lines = items.slice(0, MAX_LINES).map((i) => `${i.n}. ${i.title} (${i.where})`)
+  return [`אתמול היה להגיש ${items.length} דברים שאצלי עוד פתוחים:`, ...lines, 'מה מהם הגשת? תגיד "סיימתי את" והמספרים, ואסמן.'].join('\n')
+}
+export async function homeworkOverdueJob(notify, nowMs = Date.now()) {
+  if (!overdueAskOn() || !SW.enabled() || !state.owner) return null
+  const now = SW.wall(nowMs)
+  if (now.minutes < 7 * 60 + 30 || now.minutes >= 11 * 60 || inQuietHours(new Date(nowMs))) return null
+  const box = (state.homeworkEve ??= {})
+  if (box.askedDay === now.day) return null
+  box.askedDay = now.day
+  save()
+  const items = SW.dueYesterday(nowMs)
+  if (!items.length) return null
+  const text = overdueText(items)
+  await notify(text, false, `homework-overdue:${now.day}`)
+  return text
+}
