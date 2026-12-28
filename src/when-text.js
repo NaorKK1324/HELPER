@@ -11,7 +11,7 @@ export function spokenWhen(at, now = new Date()) {
   const n = now instanceof Date ? now : new Date(now)
   if (isNaN(d)) return ''
   const mins = Math.round((d - n) / 60000)
-  if (mins >= 1 && mins < 60) return `בעוד ${mins === 1 ? 'דקה' : `${mins} דקות`} (${clock(d)})`
+  if (mins >= 1 && mins < 60) return `בעוד ${mins === 1 ? 'דקה' : minutesText(mins)} (${clock(d)})`
   const days = Math.round((midnight(d) - midnight(n)) / 86400000)
   if (days === 0) return `היום ב-${clock(d)}`
   if (days === 1) return `מחר ב-${clock(d)}`
@@ -32,6 +32,10 @@ export function lateNote(was, now = new Date(), graceMs = 5 * 60000) {
 // Also "רבע שעה", "חצי שעה", "שעה וחצי", "שעתיים וחצי", the way people say them, so 90 minutes is not rounded to
 // "שעתיים". SPOKEN_TIME=plain: minutes and whole hours only, as before.
 const plainTime = () => String(process.env.SPOKEN_TIME || '').toLowerCase() === 'plain'
+// "שתי דקות", not "2 דקות" (SPOKEN_TIME=plain: the digit).
+function minutesText(mins) {
+  return mins === 2 && !plainTime() ? 'שתי דקות' : `${mins} דקות`
+}
 export function spokenAgo(seconds) {
   const mins = Math.max(1, Math.round(Number(seconds || 0) / 60))
   if (mins === 1) return 'דקה'
@@ -40,7 +44,7 @@ export function spokenAgo(seconds) {
     if (mins >= 28 && mins <= 32) return 'חצי שעה'
     if (mins >= 44 && mins <= 46) return 'שלושת רבעי שעה'
   }
-  if (mins < 60) return `${mins} דקות`
+  if (mins < 60) return minutesText(mins)
   if (!plainTime()) {
     if (mins < 75) return 'שעה'
     if (mins < 105) return 'שעה וחצי'

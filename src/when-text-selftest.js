@@ -92,7 +92,10 @@ eq(spokenAgo(90 * 60), 'שעה וחצי', 'ninety minutes is an hour and a half,
 eq(spokenAgo(70 * 60), 'שעה', 'a little over an hour')
 eq(spokenAgo(150 * 60), 'שעתיים וחצי', 'two and a half hours')
 eq(spokenAgo(170 * 60), '3 שעות', 'close to three')
+eq(spokenAgo(2 * 60), 'שתי דקות', 'two minutes in words')
+eq(spokenWhen(new Date(now.getTime() + 2 * 60000), now).startsWith('בעוד שתי דקות'), true, 'in two minutes, in words')
 process.env.SPOKEN_TIME = 'plain'
+eq(spokenAgo(2 * 60), '2 דקות', 'SPOKEN_TIME=plain: the digit')
 eq(spokenAgo(90 * 60), 'שעתיים', 'SPOKEN_TIME=plain: as before')
 eq(spokenAgo(30 * 60), '30 דקות', 'SPOKEN_TIME=plain: minutes')
 delete process.env.SPOKEN_TIME
