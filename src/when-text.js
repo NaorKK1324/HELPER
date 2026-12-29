@@ -13,6 +13,12 @@ export function spokenWhen(at, now = new Date()) {
   const mins = Math.round((d - n) / 60000)
   if (mins >= 1 && mins < 60) return `בעוד ${mins === 1 ? 'דקה' : minutesText(mins)} (${clock(d)})`
   const days = Math.round((midnight(d) - midnight(n)) / 86400000)
+  // Within the next hour and three quarters, the same day: "בעוד שעה (18:30)", "בעוד שעה וחצי (19:00)", the way
+  // a person says it (SPOKEN_TIME=plain: "היום ב-18:30").
+  if (days === 0 && !plainTime()) {
+    if (mins >= 60 && mins < 75) return `בעוד שעה (${clock(d)})`
+    if (mins >= 75 && mins < 105) return `בעוד שעה וחצי (${clock(d)})`
+  }
   if (days === 0) return `היום ב-${clock(d)}`
   if (days === 1) return `מחר ב-${clock(d)}`
   if (days === -1) return `אתמול ב-${clock(d)}`
