@@ -54,7 +54,30 @@ config.snoozeFast = false
 ok(snoozeReply('עוד 10 דקות', { now: T + 60000 }) === null, 'SNOOZE_FAST=off: the model')
 config.snoozeFast = true
 
+// A part of the day.
+{
+  const { parsePart } = await import('./snooze.js')
+  const noon = new Date(2026, 11, 20, 12, 0).getTime()
+  const eve = parsePart('תזכיר לי בערב', noon)
+  ok(eve && new Date(eve.at).getHours() === 19 && new Date(eve.at).getDate() === 20 && eve.strong, 'this evening at 19:00')
+  const tm = parsePart('מחר בבוקר', noon)
+  ok(tm && new Date(tm.at).getDate() === 21 && new Date(tm.at).getHours() === 8 && !tm.strong, 'tomorrow morning at 08:00, bare')
+  ok(new Date(parsePart('תזכיר לי מחר', noon).at).getHours() === 9, 'tomorrow alone: 09:00')
+  ok(parsePart('בבוקר', noon) === null, 'this morning is already past: not guessed')
+  ok(parsePart('מה יש בערב', noon) === null && parsePart('ערב טוב', noon) === null, 'not a snooze: other words')
+  state.lastRung = { id: 9, text: 'לקנות חלב', at: noon - 60000 }
+  const said = snoozeReply('תזכיר לי בערב', { now: noon })
+  ok(/בסדר, אזכיר לך שוב היום ב-19:00/.test(said || ''), 'reply says when, in words', said)
+  ok(state.reminders.some((x) => x.text === 'לקנות חלב' && new Date(x.at).getHours() === 19), 'the reminder is set for the evening')
+  state.lastRung = { id: 10, text: 'לקנות חלב', at: noon - 60000 }
+  ok(/מחר ב-08:00/.test(snoozeReply('מחר בבוקר', { now: noon }) || ''), 'bare "tomorrow morning" right after: snoozed')
+  process.env.SNOOZE_PARTS = 'off'
+  ok(parsePart('תזכיר לי בערב', noon) === null, 'SNOOZE_PARTS=off')
+  delete process.env.SNOOZE_PARTS
+}
+
+console.log('הכול תקין')
+
 fs.rmSync(dir, { recursive: true, force: true })
 console.log(`${passed} בדיקות עברו, ${failed} נכשלו`)
 if (failed) process.exit(1)
-console.log('הכול תקין')

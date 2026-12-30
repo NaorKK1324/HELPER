@@ -5,6 +5,7 @@
 // SNOOZE_FAST=off: always the model.
 import { config } from './config.js'
 import { state, save, newId } from './store.js'
+import { spokenWhen } from './when-text.js'
 
 const WORDS = { 'חמש': 5, 'עשר': 10, 'רבע שעה': 15, 'עשרים': 20, 'חצי שעה': 30, 'שעה': 60, 'שעתיים': 120 }
 const UNIT = "(?:דקות|דקה|דק'?|ד'?)"
@@ -26,6 +27,24 @@ export function parseSnooze(text) {
   return { min, strong: Boolean(m[1] || m[2] || m[6]) }
 }
 
+// A part of the day instead of a number: "תזכיר לי בערב", "מחר בבוקר", "בצהריים". -> { at, strong } or null.
+// Today's part when it is still ahead, tomorrow's when the words say tomorrow; a part already past today is not
+// guessed. SNOOZE_PARTS=off: numbers only.
+const PARTS = { 'בבוקר': [8, 0], 'בצהריים': [13, 0], 'אחר הצהריים': [16, 0], 'אחה"צ': [16, 0], 'בערב': [19, 0], 'הלילה': [21, 0], 'בלילה': [21, 0] }
+const PART_RE = new RegExp(`^(${ASK} )?(?:לי )?(שוב )?(מחר)?(?: ?(בבוקר|בצהריים|אחר הצהריים|אחה"צ|בערב|הלילה|בלילה))?( שוב)?$`)
+export function parsePart(text, now = Date.now()) {
+  if (String(process.env.SNOOZE_PARTS || '').toLowerCase() === 'off') return null
+  const t = String(text || '').trim().replace(/[.!?,]+$/, '').replace(/\s+/g, ' ')
+  const m = t.match(PART_RE)
+  if (!m || (!m[3] && !m[4])) return null
+  const [h, min] = PARTS[m[4]] || [9, 0]
+  const d = new Date(now)
+  if (m[3]) d.setDate(d.getDate() + 1)
+  d.setHours(h, min, 0, 0)
+  if (d.getTime() <= now + 5 * 60000) return null
+  return { at: d.getTime(), strong: Boolean(m[1] || m[2] || m[5]) }
+}
+
 // Kept by the scheduler each time a reminder rings (src/scheduler.js).
 export function noteRung(r, now = Date.now()) {
   state.lastRung = { id: r.id, text: r.text, at: now }
@@ -34,15 +53,16 @@ export function noteRung(r, now = Date.now()) {
 // The reply when it was a snooze (the reminder is already set again), or null to let the message go on.
 export function snoozeReply(text, { now = Date.now(), quoted = '' } = {}) {
   if (!config.snoozeFast) return null
-  const p = parseSnooze(text)
+  const part = parseSnooze(text) ? null : parsePart(text, now)
+  const p = parseSnooze(text) || part
   const r = state.lastRung
   if (!p || !r?.text || !(now >= r.at)) return null
   const age = now - r.at
   const onIt = Boolean(quoted) && String(quoted).includes(String(r.text).slice(0, 40))
   if (!(onIt || (p.strong && age <= 30 * 60000) || age <= 10 * 60000)) return null
-  const at = now + p.min * 60000
+  const at = part ? part.at : now + p.min * 60000
   state.reminders.push({ id: newId(), text: r.text, at: new Date(at).toISOString(), repeat: 'none', snoozed: true })
   state.lastRung = null
   save()
-  return `בסדר, אזכיר לך שוב ב-${hhmm(at)}.`
+  return part ? `בסדר, אזכיר לך שוב ${spokenWhen(at, now)}.` : `בסדר, אזכיר לך שוב ב-${hhmm(at)}.`
 }
