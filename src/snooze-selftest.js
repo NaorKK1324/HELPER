@@ -28,6 +28,10 @@ ok(parseSnooze('בעוד חצי שעה')?.min === 30 && parseSnooze('עוד שע
 ok(parseSnooze('תזכיר לי שוב')?.min === 10 && parseSnooze('נודניק')?.strong, 'remind me again: 10 minutes')
 ok(parseSnooze('עוד חמש דקות')?.min === 5 && parseSnooze("עוד עשר דק'")?.min === 10, 'five and ten, in words')
 ok(parseSnooze('עוד 5 דקות שוב')?.strong, 'again at the end')
+ok(parseSnooze('עוד שעה וחצי')?.min === 90 && parseSnooze('תזכיר לי בעוד שעתיים וחצי')?.min === 150, 'an hour and a half, two and a half')
+ok(parseSnooze('עוד שלוש שעות')?.min === 180 && parseSnooze('עוד 3 שעות')?.min === 180 && parseSnooze('עוד 4 שעות שוב')?.strong, 'three hours, in words and digits')
+ok(parseSnooze('עוד 13 שעות') === null, 'more than twelve hours: not a snooze')
+ok(parseSnooze('עוד שעה')?.min === 60 && parseSnooze('עוד 20')?.min === 20, 'the old ones still work')
 for (const t of ['עוד 10 דקות אני מגיע הביתה', 'תזכיר לי מחר בשמונה', 'מה עוד', 'עוד', 'עוד 0 דקות', 'כמה זמן עוד?'])
   ok(parseSnooze(t) === null, `not a snooze: ${t}`)
 

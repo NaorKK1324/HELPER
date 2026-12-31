@@ -7,9 +7,13 @@ import { config } from './config.js'
 import { state, save, newId } from './store.js'
 import { spokenWhen } from './when-text.js'
 
-const WORDS = { 'חמש': 5, 'עשר': 10, 'רבע שעה': 15, 'עשרים': 20, 'חצי שעה': 30, 'שעה': 60, 'שעתיים': 120 }
+const WORDS = { 'חמש': 5, 'עשר': 10, 'רבע שעה': 15, 'עשרים': 20, 'חצי שעה': 30, 'שעה': 60, 'שעה וחצי': 90, 'שעתיים': 120, 'שעתיים וחצי': 150, 'שלוש שעות': 180 }
 const UNIT = "(?:דקות|דקה|דק'?|ד'?)"
-const AMOUNT = `(\\d{1,3})(?: ?${UNIT})?|(חמש|עשר|עשרים)(?: ${UNIT})?|(רבע שעה|חצי שעה|שעתיים|שעה)`
+// "שעה וחצי", "שלוש שעות" and "3 שעות" too (SNOOZE_HOURS=off: minutes and the words before only).
+const hoursOn = String(process.env.SNOOZE_HOURS || '').toLowerCase() !== 'off'
+const AMOUNT = hoursOn
+  ? `(\\d{1,3})(?: ?${UNIT})?|(חמש|עשר|עשרים)(?: ${UNIT})?|(רבע שעה|חצי שעה|שעתיים וחצי|שעה וחצי|שלוש שעות|שעתיים|שעה)|(\\d{1,2}) ?שעות`
+  : `(\\d{1,3})(?: ?${UNIT})?|(חמש|עשר|עשרים)(?: ${UNIT})?|(רבע שעה|חצי שעה|שעתיים|שעה)`
 const ASK = '(?:תזכיר(?:י)?(?: לי)?|תזכורת)'
 const RE = new RegExp(`^(${ASK} )?(שוב )?(?:עוד|בעוד|תוך|אחרי) (?:${AMOUNT})( שוב)?$`)
 const BARE = new RegExp(`^(?:נודניק|${ASK} (?:לי )?שוב|שוב (?:בעוד|עוד) קצת|עוד קצת)$`)
@@ -22,9 +26,11 @@ export function parseSnooze(text) {
   if (BARE.test(t)) return { min: 10, strong: true }
   const m = t.match(RE)
   if (!m) return null
-  const min = m[3] ? Number(m[3]) : WORDS[m[4] || m[5]]
+  const hours = hoursOn ? m[6] : undefined
+  const again = hoursOn ? m[7] : m[6]
+  const min = m[3] ? Number(m[3]) : hours ? Number(hours) * 60 : WORDS[m[4] || m[5]]
   if (!(min >= 1 && min <= 720)) return null
-  return { min, strong: Boolean(m[1] || m[2] || m[6]) }
+  return { min, strong: Boolean(m[1] || m[2] || again) }
 }
 
 // A part of the day instead of a number: "תזכיר לי בערב", "מחר בבוקר", "בצהריים". -> { at, strong } or null.
