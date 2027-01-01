@@ -62,5 +62,15 @@ export function spokenAgo(seconds) {
   if (hours === 2) return 'שעתיים'
   if (hours < 24) return `${hours} שעות`
   const days = Math.round(hours / 24)
+  // Whole weeks and then months, as people say it ("שבועיים", not "14 ימים"); other days under four weeks stay
+  // exact, because "לפני 9 ימים" about a deadline says more than "שבוע".
+  if (!plainTime() && days >= 7) {
+    if (days < 28 && days % 7 === 0) return days === 7 ? 'שבוע' : days === 14 ? 'שבועיים' : '3 שבועות'
+    if (days < 28) return `${days} ימים`
+    if (days < 45) return 'חודש'
+    if (days < 75) return 'חודשיים'
+    if (days < 365) return `${Math.round(days / 30)} חודשים`
+    return days < 545 ? 'שנה' : days < 912 ? 'שנתיים' : `${Math.round(days / 365)} שנים`
+  }
   return days === 1 ? 'יום' : days === 2 ? 'יומיים' : `${days} ימים`
 }
