@@ -50,6 +50,11 @@ const DEFAULTS = {
   waVoice: 'windows',          // windows: Windows' Hebrew voice, on this PC only; edge: edge-tts (Microsoft's online service)
   waMaxChars: 160,
   waPerMinute: 4,
+  // BUA Dive as the hands (src/buadive.js): its own program, started as `buadive.exe mcp`. Off until turned on, and
+  // it only starts when the file matches the SHA-256 from its official release page.
+  buadiveHands: false,
+  buadiveExe: '',
+  buadiveSha256: '',
 }
 
 function init(dataDir) {
