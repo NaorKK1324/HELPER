@@ -4,3 +4,4 @@ data
 # .git is sent to the build so the notes stage can read the sha and recent subjects.
 # That stage does not copy .git into the final image.
 *.bat
+third_party

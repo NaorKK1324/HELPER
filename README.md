@@ -946,3 +946,7 @@ powershell -ExecutionPolicy Bypass -File .\home-relay\install-bridge-service.ps1
 - **iCal:** לקריאה בלבד. הוספת אירועים דורשת חיבור Google.
 
 כל המידע נשמר מקומית, ב-`data/`.
+
+## תודות
+
+**BUADive** מאת Ali Sharjeel ([קוד המקור](https://github.com/AliSharjeell/BUADive), רישיון MIT) נותן ל-Helper במחשב ידיים: קריאת המסך, לחיצות והקלדה. ההעתק המלא נמצא ב-[third_party/BUADive](third_party/BUADive), והפרטים ב-[third_party/README.md](third_party/README.md).
